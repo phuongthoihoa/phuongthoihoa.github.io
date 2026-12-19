@@ -172,8 +172,6 @@ dialog.qt{max-width:640px}
         <div><label for="b">Số người sử dụng đủ điều kiện (b) <span class="req">*</span></label><input id="b" inputmode="numeric" placeholder="Ví dụ: 22"><div class="hint">Đủ đồng thời điều kiện tài khoản, đào tạo và sử dụng thực tế đạt ngưỡng đánh giá.</div></div>
       </div>
       <div class="note">Một CBCC sử dụng nhiều nền tảng chỉ tính một lần. Số đủ điều kiện không vượt số được cấp; số được cấp không vượt tổng CBCC.</div>
-      <label for="nenTang">Nền tảng AI đang sử dụng</label>
-      <input id="nenTang" placeholder="Ví dụ: Trợ lý ảo công vụ TP.HCM, ChatGPT, Gemini...">
       <div class="two">
         <div><label for="nguoi">Người báo cáo <span class="req">*</span></label><input id="nguoi" autocomplete="name"></div>
         <div><label for="dt">Điện thoại liên hệ</label><input id="dt" inputmode="tel"></div>
@@ -197,7 +195,6 @@ dialog.qt{max-width:640px}
         <button class="btn" id="xoa" type="button">Xóa số liệu đang nhập</button>
       </div>
       <div class="hint">Đơn vị chịu trách nhiệm về số liệu cung cấp. Khi gửi điều chỉnh, hệ thống sử dụng bản gửi mới nhất.</div>
-      <details><summary>Căn cứ tính điểm</summary><div id="canCuTxt"></div></details>
     </section>
 
     <section class="card" id="danhSach">
@@ -277,7 +274,7 @@ async function api(body) {
   if (DEMO) {
     if (body.action === 'submit') {
       const bc = ls.get('demo') || [], i = bc.findIndex(x => x.ma === body.ma), d = demoData();
-      const r = { ma: body.ma, a: +body.a, capTK: +body.capTK, b: +body.b, nenTang: body.nenTang, ghiChu: body.ghiChu, nguoiBC: body.nguoiBC, dienThoai: body.dienThoai, thoiDiem: d.capNhat, soLan: i >= 0 ? bc[i].soLan + 1 : 1 };
+      const r = { ma: body.ma, a: +body.a, capTK: +body.capTK, b: +body.b, ghiChu: body.ghiChu, nguoiBC: body.nguoiBC, dienThoai: body.dienThoai, thoiDiem: d.capNhat, soLan: i >= 0 ? bc[i].soLan + 1 : 1 };
       if (i >= 0) bc[i] = r; else bc.push(r); ls.set('demo', bc);
     }
     if (body.action === 'kiemTraQT') return { ok: true, donVi: demoDV() };
@@ -308,7 +305,6 @@ function ve() {
   $('#phuDe').textContent = `${t.tong} phòng chuyên môn, đơn vị thuộc UBND phường Thới Hòa · ${c.KY_BAO_CAO || ''}`;
   $('#hanGui').textContent = c.HAN_GUI || '—';
   const cc = (c.CAN_CU || '').split(' - ')[0] || 'Tiêu chí'; $('#canCuPill').textContent = cc; $('#resCC').textContent = cc;
-  $('#canCuTxt').innerHTML = `Căn cứ: ${esc(c.CAN_CU)}.<br>Tỷ lệ đạt = b / a × 100%. Điểm dự kiến = b / a × ${fmt(diemMax(), 2)} điểm (tối đa ${fmt(diemMax(), 2)}).<br>Tỷ lệ toàn phường tính lại từ tổng b / tổng a của các đơn vị đã báo cáo, không lấy trung bình cộng tỷ lệ.<br>Đơn vị đầu mối: ${esc(c.DON_VI_DAU_MOI)}.`;
   $('#kTong').textContent = t.tong; $('#kDa').textContent = t.da; $('#kChua').textContent = t.chua;
   $('#kTyLe').textContent = fmt(t.tiepNhan, 2) + '%'; $('#kBar').style.width = t.tiepNhan + '%';
   $('#tA').textContent = fmt(t.a); $('#tCap').textContent = fmt(t.cap); $('#tB').textContent = fmt(t.b);
@@ -339,8 +335,8 @@ function veTrangThai() {
 }
 function napForm(ma) {
   const r = bcOf(ma), nhap = ls.get('nhap.' + ma);
-  const v = r ? { a: r.a, cap: r.capTK, b: r.b, nenTang: r.nenTang, nguoi: r.nguoiBC, dt: r.dienThoai, ghiChu: r.ghiChu } : (nhap || {});
-  ['a', 'cap', 'b', 'nenTang', 'nguoi', 'dt', 'ghiChu'].forEach(k => $('#' + k).value = v[k] ?? '');
+  const v = r ? { a: r.a, cap: r.capTK, b: r.b, nguoi: r.nguoiBC, dt: r.dienThoai, ghiChu: r.ghiChu } : (nhap || {});
+  ['a', 'cap', 'b', 'nguoi', 'dt', 'ghiChu'].forEach(k => $('#' + k).value = v[k] ?? '');
   $('#pin').value = '';
 }
 const so = id => { const s = $('#' + id).value.trim().replace(/[.\s]/g, ''); return /^\d+$/.test(s) ? Number(s) : null; };
@@ -363,10 +359,10 @@ function tinh() {
 $('#dv').addEventListener('change', e => { chon = e.target.value; if ($('#nho').checked) ls.set('dv', chon); napForm(chon); veTrangThai(); veDS(); });
 $('#nho').checked = !!ls.get('dv');
 $('#nho').addEventListener('change', e => e.target.checked ? ls.set('dv', $('#dv').value) : ls.del('dv'));
-['a', 'cap', 'b', 'nenTang', 'nguoi', 'dt', 'ghiChu'].forEach(id => $('#' + id).addEventListener('input', () => {
-  tinh(); const ma = $('#dv').value; if (ma) ls.set('nhap.' + ma, Object.fromEntries(['a', 'cap', 'b', 'nenTang', 'nguoi', 'dt', 'ghiChu'].map(k => [k, $('#' + k).value])));
+['a', 'cap', 'b', 'nguoi', 'dt', 'ghiChu'].forEach(id => $('#' + id).addEventListener('input', () => {
+  tinh(); const ma = $('#dv').value; if (ma) ls.set('nhap.' + ma, Object.fromEntries(['a', 'cap', 'b', 'nguoi', 'dt', 'ghiChu'].map(k => [k, $('#' + k).value])));
 }));
-$('#xoa').addEventListener('click', () => { ['a', 'cap', 'b', 'nenTang', 'ghiChu'].forEach(k => $('#' + k).value = ''); ls.del('nhap.' + $('#dv').value); tinh(); });
+$('#xoa').addEventListener('click', () => { ['a', 'cap', 'b', 'ghiChu'].forEach(k => $('#' + k).value = ''); ls.del('nhap.' + $('#dv').value); tinh(); });
 $('#tb').addEventListener('click', e => { const tr = e.target.closest('tr[data-ma]'); if (!tr) return; $('#dv').value = tr.dataset.ma; $('#dv').dispatchEvent(new Event('change')); $('#dv').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { loc = b.dataset.l; veDS(); } });
 $$('.kpi a[data-loc]').forEach(a => a.addEventListener('click', () => { loc = a.dataset.loc; veDS(); $('#danhSach').scrollIntoView({ behavior: 'smooth' }); }));
@@ -377,7 +373,7 @@ $('#gui').addEventListener('click', async () => {
   if (r && !confirm(`${d.ten} đã gửi báo cáo lúc ${r.thoiDiem}.\nGửi bản điều chỉnh sẽ thay thế số liệu cũ. Tiếp tục?`)) return;
   const btn = $('#gui'); btn.disabled = true; btn.textContent = 'Đang gửi...';
   try {
-    D = await api({ action: 'submit', ma, a: so('a'), capTK: so('cap'), b: so('b'), nenTang: $('#nenTang').value.trim(), nguoiBC: $('#nguoi').value.trim(), dienThoai: $('#dt').value.trim(), ghiChu: $('#ghiChu').value.trim(), pin: $('#pin').value });
+    D = await api({ action: 'submit', ma, a: so('a'), capTK: so('cap'), b: so('b'), nguoiBC: $('#nguoi').value.trim(), dienThoai: $('#dt').value.trim(), ghiChu: $('#ghiChu').value.trim(), pin: $('#pin').value });
     ls.del('nhap.' + ma); ve(); toast(`Đã tiếp nhận báo cáo của ${d.ten}.`);
   } catch (err) { toast('Không gửi được: ' + err.message, true); veTrangThai(); }
 });
@@ -425,14 +421,14 @@ function taiFile(blob, ten) { const a = document.createElement('a'); a.href = UR
 function xuatXlsx() {
   if (!window.XLSX) { toast('Chưa tải được thư viện Excel; dùng Dữ liệu thô (.csv) hoặc kiểm tra kết nối mạng.', true); return; }
   const c = D.cauHinh, t = tongHop(), rows = bang();
-  const H = ['STT', 'Phòng chuyên môn, đơn vị', 'Nhóm', 'Tổng số CBCC (a)', 'Số được cấp tài khoản', 'Số sử dụng đủ điều kiện (b)', 'Tỷ lệ đạt (%)', 'Điểm dự kiến', 'CBCC chưa đáp ứng', 'Trạng thái', 'Nền tảng AI sử dụng', 'Người báo cáo', 'Điện thoại', 'Thời điểm gửi', 'Ghi chú, đề xuất'];
+  const H = ['STT', 'Phòng chuyên môn, đơn vị', 'Nhóm', 'Tổng số CBCC (a)', 'Số được cấp tài khoản', 'Số sử dụng đủ điều kiện (b)', 'Tỷ lệ đạt (%)', 'Điểm dự kiến', 'CBCC chưa đáp ứng', 'Trạng thái', 'Người báo cáo', 'Điện thoại', 'Thời điểm gửi', 'Ghi chú, đề xuất'];
   const aoa = [['ỦY BAN NHÂN DÂN PHƯỜNG THỚI HÒA'], [`BẢNG THỐNG KÊ ${String(c.TIEU_DE || '').toUpperCase()}`], [`${c.KY_BAO_CAO || ''} · ${c.CAN_CU || ''} · Số liệu tại thời điểm ${D.capNhat}`], [], H];
-  rows.forEach(x => aoa.push([x.stt, x.ten, x.nhom, x.a, x.cap, x.b, x.tyLe, x.diem, x.chua, x.r ? 'Đã báo cáo' : 'Chưa báo cáo', x.r ? x.r.nenTang : '', x.r ? x.r.nguoiBC : '', x.r ? x.r.dienThoai : '', x.r ? x.r.thoiDiem : '', x.r ? x.r.ghiChu : '']));
+  rows.forEach(x => aoa.push([x.stt, x.ten, x.nhom, x.a, x.cap, x.b, x.tyLe, x.diem, x.chua, x.r ? 'Đã báo cáo' : 'Chưa báo cáo', x.r ? x.r.nguoiBC : '', x.r ? x.r.dienThoai : '', x.r ? x.r.thoiDiem : '', x.r ? x.r.ghiChu : '']));
   aoa.push(['', 'TỔNG CỘNG TOÀN PHƯỜNG', `${t.da}/${t.tong} đơn vị`, t.a, t.cap, t.b, t.a ? +t.tyLe.toFixed(2) : '', t.a ? +t.diem.toFixed(2) : '', t.a - t.b, `Tiếp nhận ${fmt(t.tiepNhan, 2)}%`]);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!merges'] = [0, 1, 2].map(r => ({ s: { r, c: 0 }, e: { r, c: 14 } }));
-  ws['!cols'] = [5, 42, 16, 12, 12, 14, 11, 10, 12, 14, 28, 22, 13, 20, 40].map(w => ({ wch: w }));
-  ws['!autofilter'] = { ref: `A5:O${5 + rows.length}` };
+  ws['!merges'] = [0, 1, 2].map(r => ({ s: { r, c: 0 }, e: { r, c: 13 } }));
+  ws['!cols'] = [5, 42, 16, 12, 12, 14, 11, 10, 12, 14, 22, 13, 20, 40].map(w => ({ wch: w }));
+  ws['!autofilter'] = { ref: `A5:N${5 + rows.length}` };
   const chua = rows.filter(x => !x.r), ws2 = XLSX.utils.aoa_to_sheet([['DANH SÁCH ĐƠN VỊ CHƯA BÁO CÁO'], [`Tính đến ${D.capNhat} · Hạn gửi ${c.HAN_GUI || ''}`], [], ['STT', 'Phòng chuyên môn, đơn vị', 'Nhóm']].concat(chua.length ? chua.map((x, i) => [i + 1, x.ten, x.nhom]) : [['', 'Tất cả đơn vị đã báo cáo', '']]));
   ws2['!cols'] = [{ wch: 5 }, { wch: 45 }, { wch: 18 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Thong ke'); XLSX.utils.book_append_sheet(wb, ws2, 'Chua bao cao');
@@ -440,16 +436,15 @@ function xuatXlsx() {
   toast('Đã xuất bảng thống kê Excel.');
 }
 function xuatCsv() {
-  const rows = bang(), H = ['STT', 'Đơn vị', 'Nhóm', 'Tổng số CBCC (a)', 'Số được cấp tài khoản', 'Số sử dụng đủ điều kiện (b)', 'Tỷ lệ đạt (%)', 'Điểm dự kiến', 'Trạng thái', 'Nền tảng AI', 'Người báo cáo', 'Điện thoại', 'Thời điểm gửi', 'Ghi chú'];
+  const rows = bang(), H = ['STT', 'Đơn vị', 'Nhóm', 'Tổng số CBCC (a)', 'Số được cấp tài khoản', 'Số sử dụng đủ điều kiện (b)', 'Tỷ lệ đạt (%)', 'Điểm dự kiến', 'Trạng thái', 'Người báo cáo', 'Điện thoại', 'Thời điểm gửi', 'Ghi chú'];
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const s = [H].concat(rows.map(x => [x.stt, x.ten, x.nhom, x.a, x.cap, x.b, x.tyLe, x.diem, x.r ? 'Đã báo cáo' : 'Chưa báo cáo', x.r?.nenTang, x.r?.nguoiBC, x.r?.dienThoai, x.r?.thoiDiem, x.r?.ghiChu])).map(r => r.map(q).join(',')).join('\r\n');
+  const s = [H].concat(rows.map(x => [x.stt, x.ten, x.nhom, x.a, x.cap, x.b, x.tyLe, x.diem, x.r ? 'Đã báo cáo' : 'Chưa báo cáo', x.r?.nguoiBC, x.r?.dienThoai, x.r?.thoiDiem, x.r?.ghiChu])).map(r => r.map(q).join(',')).join('\r\n');
   taiFile(new Blob(['\ufeff' + s], { type: 'text/csv;charset=utf-8' }), `Du lieu AI cong vu phuong Thoi Hoa ${ngayFile()}.csv`);
 }
 
 function vanBan() {
   const c = D.cauHinh, t = tongHop(), rows = bang(), n = new Date(), da = rows.filter(x => x.r), chua = rows.filter(x => !x.r);
   const xep = da.slice().sort((x, y) => y.tyLe - x.tyLe), cao = xep.filter(x => x.tyLe >= 100), thap = xep.filter(x => x.tyLe < 80);
-  const nenTang = [...new Set(da.flatMap(x => String(x.r.nenTang || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)))];
   const deXuat = da.filter(x => x.r.ghiChu);
   const ky = (c.CHUC_VU_KY || 'KT. CHỦ TỊCH\nPHÓ CHỦ TỊCH').split('\n').map(esc).join('<br>');
   const td = 'border:1px solid #000;padding:4px 5px;font-size:12pt';
@@ -469,7 +464,6 @@ function vanBan() {
 <p style="${p}">2. Tỷ lệ cán bộ, công chức, viên chức sử dụng AI công vụ đủ điều kiện toàn phường (b/a) đạt ${fmt(t.tyLe, 2)}%; điểm dự kiến ${fmt(t.diem, 2)}/${fmt(diemMax(), 2)} điểm. Số cán bộ, công chức, viên chức chưa đáp ứng đủ điều kiện: ${fmt(t.a - t.b)} người.</p>
 ${cao.length ? `<p style="${p}">3. Các đơn vị đạt tỷ lệ 100%: ${esc(ten(cao))}.</p>` : ''}
 ${thap.length ? `<p style="${p}">${cao.length ? 4 : 3}. Các đơn vị có tỷ lệ dưới 80% cần tiếp tục đôn đốc: ${esc(thap.map(x => `${x.ten} (${fmt(x.tyLe, 2)}%)`).join('; '))}.</p>` : ''}
-${nenTang.length ? `<p style="${p}">Các nền tảng AI đang được sử dụng: ${esc(nenTang.join(', '))}.</p>` : ''}
 <p style="${p}"><i>(Chi tiết theo Phụ lục kèm theo)</i></p>
 <p style="${p}"><b>III. KHÓ KHĂN, VƯỚNG MẮC VÀ ĐỀ XUẤT</b></p>
 ${deXuat.length ? deXuat.map(x => `<p style="${p}">- ${esc(x.ten)}: ${esc(x.r.ghiChu)}</p>`).join('') : `<p style="${p}">…………………………………………………………………………</p>`}
